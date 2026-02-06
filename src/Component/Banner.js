@@ -4,6 +4,8 @@ import { Form, Button, Table } from "react-bootstrap";
 
 const Banners = () => {
   const [banners, setBanners] = useState([]);
+  const [editId, setEditId] = useState(null);
+
   const [formData, setFormData] = useState({
     title: "",
     image: null,
@@ -16,8 +18,8 @@ const Banners = () => {
   }, []);
 
   const fetchBanners = async () => {
-    // const res = await axios.get("https://api.themysoreoils.com/api/banners");
-    const res = await axios.get("http://localhost:8011/api/banners");
+    const res = await axios.get("https://api.themysoreoils.com/api/banners");
+    // const res = await axios.get("http://localhost:8011/api/banners");
     setBanners(res.data);
   };
 
@@ -34,28 +36,48 @@ const Banners = () => {
     }
   };
 
-  const handleSubmit = async (e) => {
+const handleSubmit = async (e) => {
   e.preventDefault();
 
   const data = new FormData();
   data.append("title", formData.title);
   data.append("status", formData.status);
-  data.append("image", formData.image);
 
-  await axios.post(
-    "http://localhost:8011/api/banners",
-    data,
-    {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    }
-  );
+  if (formData.image) {
+    data.append("image", formData.image);
+  }
+
+  if (editId) {
+    // UPDATE
+    await axios.put(
+      `https://api.themysoreoils.com/api/banners/${editId}`,
+      data,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+  } else {
+    // CREATE
+    await axios.post(
+      "https://api.themysoreoils.com/api/banners",
+      data,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+  }
 
   setFormData({ title: "", image: null, status: true });
   setPreview(null);
+  setEditId(null);
+
   fetchBanners();
 };
+
 
 
   const toggleStatus = async (id) => {
@@ -75,6 +97,18 @@ const Banners = () => {
       fetchBanners();
     }
   };
+
+  const handleEdit = (banner) => {
+  setFormData({
+    title: banner.title,
+    image: null,
+    status: banner.status,
+  });
+
+  setPreview(`https://api.themysoreoils.com${banner.image}`);
+  setEditId(banner._id);
+};
+
 
   return (
     <div className="container mt-4">
@@ -122,7 +156,10 @@ const Banners = () => {
           className="mb-2"
         />
 
-        <Button type="submit">Add Banner</Button>
+      <Button type="submit">
+  {editId ? "Update Banner" : "Add Banner"}
+</Button>
+
       </Form>
 
       {/* Banner List */}
@@ -157,6 +194,15 @@ const Banners = () => {
                 >
                   {banner.status ? "Active" : "Inactive"}
                 </Button>
+                <Button
+  size="sm"
+  variant="primary"
+  className="me-2"
+  onClick={() => handleEdit(banner)}
+>
+  Edit
+</Button>
+
               </td>
               <td>
                 <Button
